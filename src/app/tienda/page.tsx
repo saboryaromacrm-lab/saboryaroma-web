@@ -10,6 +10,7 @@ import { LEMA_NUTRIOFERTAS, NUTRIOFERTAS, mayorDescuento } from '@/lib/nutriofer
 import { NUTRIRESCATE, URL_NUTRIRESCATE, enRescate } from '@/lib/nutrirescate';
 import { NutriRescateBanner } from '@/components/NutriRescate';
 import { esMultiUnidad } from '@/lib/oferta';
+import { esDeEstasOfertas, idsOfertas } from '@/lib/ofertasLink';
 import { metaPagina, productoSchema } from '@/lib/seo';
 import type { Catalogo, ItemCatalogo } from '@/lib/types';
 import styles from './page.module.css';
@@ -18,7 +19,7 @@ type Params = Record<string, string | undefined>;
 
 const idsDe = (v?: string) => new Set((v ?? '').split(',').filter(Boolean).map(Number));
 /** Los parámetros que eligen qué se ve, en orden fijo: para comparar la dirección pedida con la canónica. */
-const FILTROS = ['cat', 'sub', 'marca', 'tag', 'oferta', 'rescate', 'q'];
+const FILTROS = ['cat', 'sub', 'marca', 'tag', 'oferta', 'ofertas', 'rescate', 'q'];
 const firma = (p: Params) => FILTROS.filter((k) => p[k]).map((k) => `${k}=${p[k]}`).join('&');
 
 /**
@@ -35,23 +36,34 @@ function paginaDe(cat: Catalogo, sp: Params) {
   const tags = idsDe(sp.tag);
   const busqueda = (sp.q ?? '').trim();
   const q = norm(busqueda);
+  /**
+   * `?ofertas=25,31` (5/12/2026): solo los productos de ESAS ofertas. Es a dónde lleva el link de cada
+   * pieza de la plataforma de marketing (carrusel, promo, historia). Se ve como la página de ofertas.
+   * Si ya no queda ninguno (la oferta terminó o se agotó), se avisa y se muestran las que siguen.
+   */
+  const estas = idsOfertas(sp.ofertas);
+  const deEstas = (p: ItemCatalogo) => esDeEstasOfertas(p, estas);
   /** `?oferta=1`: solo lo que está en promo (la portada minorista lleva ahí). */
-  const soloOfertas = sp.oferta === '1';
+  const soloOfertas = sp.oferta === '1' || estas.size > 0;
   /** En la minorista es la página de NutriOfertas: con su propio encabezado y su fondo (17/10/2026). */
   const nutri = soloOfertas && cat.modo === 'minorista';
   /** `?rescate=1`: NutriRescate, lo próximo a vencer (20/10/2026), en los dos modos. */
   const soloRescate = sp.rescate === '1';
 
-  const items = cat.items.filter((p: ItemCatalogo) => {
+  const filtrar = (soloEstas: boolean) => cat.items.filter((p: ItemCatalogo) => {
     if (cats.size && (!p.categoriaId || !cats.has(p.categoriaId))) return false;
     if (subs.size && (!p.subcategoriaId || !subs.has(p.subcategoriaId))) return false;
     if (marcasSel.size && (!p.marcaId || !marcasSel.has(p.marcaId))) return false;
     if (tags.size && !p.etiquetas.some((e) => tags.has(e.id))) return false;
     if (q && !norm(p.nombre).includes(q) && !norm(p.marca).includes(q)) return false;
-    if (soloOfertas && !p.oferta) return false;
+    if (soloEstas) { if (!deEstas(p)) return false; } else if (soloOfertas && !p.oferta) return false;
     if (soloRescate && !p.porVencer) return false;
     return true;
   });
+  let items = filtrar(estas.size > 0);
+  /* Sin ingresar no viajan las ofertas: no se puede saber si terminó (la página invita a ingresar). */
+  const terminada = estas.size > 0 && items.length === 0 && cat.conPrecios !== false;
+  if (terminada) items = filtrar(false);
 
   let miga: string | null = null;
   /** Con una subcategoría, la categoría va en la miga como enlace: un toque y se ve la categoría entera. */
@@ -86,7 +98,7 @@ function paginaDe(cat: Catalogo, sp: Params) {
   const canonica = Object.fromEntries(new URLSearchParams(ruta.split('?')[1] ?? ''));
   const indexar = !busqueda && firma(canonica) === firma(sp);
   /* En NutriRescate, solo lo que tiene stock y lo que vence antes, primero. */
-  return { items: soloRescate ? enRescate(items) : items, miga, migaPadre, nombre, ruta, indexar, soloOfertas, nutri, soloRescate };
+  return { items: soloRescate ? enRescate(items) : items, miga, migaPadre, nombre, ruta, indexar, soloOfertas, nutri, soloRescate, terminada };
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }) {
@@ -160,7 +172,7 @@ export default async function TiendaPage({
     );
   }
 
-  const { items, miga, migaPadre, nombre, soloOfertas, nutri, soloRescate } = paginaDe(cat, sp);
+  const { items, miga, migaPadre, nombre, soloOfertas, nutri, soloRescate, terminada } = paginaDe(cat, sp);
   const titulo = soloOfertas ? `🔥 ${nombre}` : nombre;
   /** Sin ingresar no viajan precios ni ofertas (0155 / 0178): la página de ofertas invita a ingresar. */
   const sinSesion = cat.conPrecios === false;
@@ -200,6 +212,7 @@ export default async function TiendaPage({
         <ShopFilters categorias={cat.categorias} subcategorias={cat.subcategorias ?? []} marcas={cat.marcas} etiquetas={cat.etiquetas} productos={cat.items} />
 
         <section>
+          {terminada && <p className={styles.terminada} role="status">Esta oferta ya terminó. Mirá las que siguen vigentes 👇</p>}
           {soloOfertas && sinSesion ? (
             <IngresarParaComprar />
           ) : items.length === 0 ? (
