@@ -271,6 +271,21 @@ export function PrecioOculto({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Lo que está en oferta, sin haber ingresado (5/12/2026, Lucas: «que el cartel
+ * diga Registrate en un toque»): el precio se ve y, en lugar de Agregar, esto.
+ * Minorista entra en el momento con su WhatsApp; la mayorista pide el ingreso
+ * con el DNI y espera aprobación, así que ahí no se promete «en un toque».
+ */
+export function ParaComprarRegistrate({ className }: { className?: string }) {
+  const { modo } = useCart();
+  return (
+    <button type="button" className={`${styles.precioOculto} ${className ?? ''}`} onClick={abrirIngreso}>
+      {modo === 'minorista' ? '👉 Registrate en un toque para comprar' : '👉 Ingresá con tu DNI para comprar'}
+    </button>
+  );
+}
+
 /** Carrito, mini-carrito y checkout sin haber ingresado: no hay plata que mostrar ni con qué comprar. */
 export function IngresarParaComprar({ compacto = false }: { compacto?: boolean }) {
   const { modo } = useCart();

@@ -7,7 +7,7 @@ import { textoVence } from '@/lib/nutrirescate';
 import { useCompraProducto } from '@/lib/useCompraProducto';
 import { COLORES_TAG, COLOR_TAG_DEFAULT } from '@/lib/etiquetas';
 import { money, cant } from '@/lib/format';
-import { PrecioOculto } from './Ingreso';
+import { ParaComprarRegistrate, PrecioOculto } from './Ingreso';
 import PromoLote from './PromoLote';
 import type { ItemCatalogo } from '@/lib/types';
 import styles from './ProductRow.module.css';
@@ -90,14 +90,14 @@ export function ProductRow({ producto }: { producto: ItemCatalogo }) {
                   onClick={() => c.elegir(v.clave)}
                 >
                   <strong>{v.forma ?? v.etiqueta}</strong>
-                  {!v.enStock ? <span> · Sin stock</span> : c.conPrecios && <span>{` · ${money(c.precioDe(v) / n)} c/u`}</span>}
-                  {c.conPrecios && (v.ahorroPct ?? 0) > 0 && v.enStock && <em className={styles.ahorro}>−{v.ahorroPct}%</em>}
+                  {!v.enStock ? <span> · Sin stock</span> : c.verPrecio && <span>{` · ${money(c.precioDe(v) / n)} c/u`}</span>}
+                  {c.verPrecio && (v.ahorroPct ?? 0) > 0 && v.enStock && <em className={styles.ahorro}>−{v.ahorroPct}%</em>}
                 </button>
               );
             })}
           </div>
         )}
-        {c.conPrecios && c.promo && <PromoLote promo={c.promo} />}
+        {c.verPrecio && c.promo && <PromoLote promo={c.promo} />}
         {variante?.ahorroMinorista && (
           <span className={styles.ahorroMin}>
             Ahorrás <strong>{money(variante.ahorroMinorista.pesos * c.cantidad)} ({variante.ahorroMinorista.pct}%)</strong> frente al minorista
@@ -119,7 +119,7 @@ export function ProductRow({ producto }: { producto: ItemCatalogo }) {
       </div>
 
       {/* Sin haber ingresado, precio y compra son un solo botón: ingresar (0155). */}
-      {!c.conPrecios ? (
+      {!c.verPrecio ? (
         <div className={styles.compra}>
           {c.enStock ? <PrecioOculto /> : <span className={styles.sinStock}>Sin stock</span>}
         </div>
@@ -132,7 +132,9 @@ export function ProductRow({ producto }: { producto: ItemCatalogo }) {
       </div>
 
       <div className={styles.compra}>
-        {c.enStock ? (
+        {c.enStock && !c.conPrecios ? (
+          <ParaComprarRegistrate />
+        ) : c.enStock ? (
           <>
             <div className={styles.linea}>
               <div className={styles.qty}>

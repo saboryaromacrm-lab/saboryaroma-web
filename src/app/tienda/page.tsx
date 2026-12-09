@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { catalogoConSesion } from '@/lib/catalogoServidor';
 import { norm } from '@/lib/format';
 import { jsonLdString } from '@/lib/jsonLd';
@@ -18,7 +19,7 @@ type Params = Record<string, string | undefined>;
 
 const idsDe = (v?: string) => new Set((v ?? '').split(',').filter(Boolean).map(Number));
 /** Los parámetros que eligen qué se ve, en orden fijo: para comparar la dirección pedida con la canónica. */
-const FILTROS = ['cat', 'sub', 'marca', 'tag', 'oferta', 'rescate', 'q'];
+const FILTROS = ['cat', 'sub', 'marca', 'tag', 'oferta', 'promo', 'rescate', 'q'];
 const firma = (p: Params) => FILTROS.filter((k) => p[k]).map((k) => `${k}=${p[k]}`).join('&');
 
 /**
@@ -41,8 +42,11 @@ function paginaDe(cat: Catalogo, sp: Params) {
   const nutri = soloOfertas && cat.modo === 'minorista';
   /** `?rescate=1`: NutriRescate, lo próximo a vencer (20/10/2026), en los dos modos. */
   const soloRescate = sp.rescate === '1';
+  /** `?promo=<id>`: los productos de UNA oferta, a donde lleva el link que se comparte desde el ERP (5/12/2026). */
+  const promo = Number(sp.promo) || 0;
 
   const items = cat.items.filter((p: ItemCatalogo) => {
+    if (promo && !p.promos?.includes(promo)) return false;
     if (cats.size && (!p.categoriaId || !cats.has(p.categoriaId))) return false;
     if (subs.size && (!p.subcategoriaId || !subs.has(p.subcategoriaId))) return false;
     if (marcasSel.size && (!p.marcaId || !marcasSel.has(p.marcaId))) return false;
@@ -66,6 +70,9 @@ function paginaDe(cat: Catalogo, sp: Params) {
   const subUnica = subs.size === 1 ? (cat.subcategorias ?? []).find((s) => subs.has(s.id)) : undefined;
   if (busqueda) {
     miga = `Resultados para "${busqueda}"`; nombre = miga;
+  } else if (promo) {
+    /* Una vista de paso (no se indexa): la dirección canónica sigue siendo /tienda. */
+    miga = 'En oferta'; nombre = miga;
   } else if (soloOfertas) {
     miga = nutri ? NUTRIOFERTAS : 'Ofertas'; nombre = miga; ruta = '/tienda?oferta=1';
   } else if (soloRescate) {
@@ -86,7 +93,7 @@ function paginaDe(cat: Catalogo, sp: Params) {
   const canonica = Object.fromEntries(new URLSearchParams(ruta.split('?')[1] ?? ''));
   const indexar = !busqueda && firma(canonica) === firma(sp);
   /* En NutriRescate, solo lo que tiene stock y lo que vence antes, primero. */
-  return { items: soloRescate ? enRescate(items) : items, miga, migaPadre, nombre, ruta, indexar, soloOfertas, nutri, soloRescate };
+  return { items: soloRescate ? enRescate(items) : items, miga, migaPadre, nombre, ruta, indexar, soloOfertas, nutri, soloRescate, promo };
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }) {
@@ -135,7 +142,7 @@ function NutriOfertasHero({ items, sinSesion }: { items: ItemCatalogo[]; sinSesi
         <p className={styles.nutriLema}>{LEMA_NUTRIOFERTAS}</p>
         <ul className={styles.nutriDatos}>
           {/* Sin ingresar no viajan las ofertas (0178): no hay qué contar. */}
-          {sinSesion ? <li>🔒 Ingresá con tu WhatsApp para verlas</li> : <li>{items.length} producto{items.length === 1 ? '' : 's'} en oferta</li>}
+          {sinSesion && items.length === 0 ? <li>🔒 Ingresá con tu WhatsApp para verlas</li> : <li>{items.length} producto{items.length === 1 ? '' : 's'} en oferta</li>}
           {hasta > 0 && <li>Hasta <strong>{hasta}% OFF</strong></li>}
           {porCantidad && <li>Promos por cantidad: <strong>3×2, 2ª unidad y packs</strong></li>}
         </ul>
@@ -160,8 +167,8 @@ export default async function TiendaPage({
     );
   }
 
-  const { items, miga, migaPadre, nombre, soloOfertas, nutri, soloRescate } = paginaDe(cat, sp);
-  const titulo = soloOfertas ? `🔥 ${nombre}` : nombre;
+  const { items, miga, migaPadre, nombre, soloOfertas, nutri, soloRescate, promo } = paginaDe(cat, sp);
+  const titulo = soloOfertas || promo ? `🔥 ${nombre}` : nombre;
   /** Sin ingresar no viajan precios ni ofertas (0155 / 0178): la página de ofertas invita a ingresar. */
   const sinSesion = cat.conPrecios === false;
 
@@ -200,8 +207,12 @@ export default async function TiendaPage({
         <ShopFilters categorias={cat.categorias} subcategorias={cat.subcategorias ?? []} marcas={cat.marcas} etiquetas={cat.etiquetas} productos={cat.items} />
 
         <section>
-          {soloOfertas && sinSesion ? (
+          {/* Sin ingresar, las ofertas se ven con precio (5/12/2026): el cartel de ingreso solo si no quedó ninguna. */}
+          {soloOfertas && sinSesion && items.length === 0 ? (
             <IngresarParaComprar />
+          ) : items.length === 0 && promo ? (
+            /* El link de una oferta que ya terminó: que no quede en una página vacía. */
+            <p className={styles.vacio}>Esta oferta ya terminó. <Link href="/tienda?oferta=1">Mirá las que hay ahora</Link>.</p>
           ) : items.length === 0 ? (
             <p className={styles.vacio}>{soloRescate ? `Hoy no hay productos en ${NUTRIRESCATE}.` : 'No se encontraron productos que coincidan con tu selección.'}</p>
           ) : cat.vistaLista ? (

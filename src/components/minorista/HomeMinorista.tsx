@@ -148,7 +148,8 @@ export function HomeMinorista({ cat }: { cat: Catalogo }) {
             </div>
             {enOferta.length > 0 && <Link href={URL_NUTRIOFERTAS} className={styles.verTodo}>Ver todas las {NUTRIOFERTAS} ({enOferta.length}) →</Link>}
           </div>
-          {sinSesion ? (
+          {/* Sin ingresar, lo que está en oferta se ve con precio (5/12/2026): el cartel de ingreso, solo si no viajó ninguna. */}
+          {sinSesion && enOferta.length === 0 ? (
             <div className={styles.ofertasCerradas}><IngresarParaComprar /></div>
           ) : (
             <div className={styles.gridOfertas}>

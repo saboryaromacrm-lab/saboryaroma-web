@@ -8,7 +8,7 @@ import { textoVence } from '@/lib/nutrirescate';
 import { useCompraProducto } from '@/lib/useCompraProducto';
 import { COLORES_TAG, COLOR_TAG_DEFAULT } from '@/lib/etiquetas';
 import { money, cant } from '@/lib/format';
-import { PrecioOculto } from './Ingreso';
+import { ParaComprarRegistrate, PrecioOculto } from './Ingreso';
 import PromoLote from './PromoLote';
 import type { ItemCatalogo } from '@/lib/types';
 import styles from './ProductCard.module.css';
@@ -24,7 +24,7 @@ import styles from './ProductCard.module.css';
  */
 export function ProductCard({ producto, ficha = false, compacta = false }: { producto: ItemCatalogo; ficha?: boolean; compacta?: boolean }) {
   const {
-    modo, conPrecios, cantidad, restar, sumar, sumarBloqueado, variante, grupos, grupo, elegir, elegirGrupo, precioDe,
+    modo, conPrecios, verPrecio, cantidad, restar, sumar, sumarBloqueado, variante, grupos, grupo, elegir, elegirGrupo, precioDe,
     fuente, unidad, precioEfectivo, tieneDescuento, ahorroPct, enStock, promo, yaEnCarrito, disponible, conTope, puedoSumar,
     sinMargen, recortado, cajaQueConviene, agregado, agregarAlCarrito, raizRef: cardRef,
   } = useCompraProducto<HTMLDivElement>(producto);
@@ -92,7 +92,7 @@ export function ProductCard({ producto, ficha = false, compacta = false }: { pro
                 >
                   {g.etiqueta}
                   {/* Minorista (0173): el precio del tamaño en el mismo botón (el más barato de sus formas). */}
-                  {modo === 'minorista' && hay && <span className={styles.opcionPrecio}>{money(Math.min(...g.formas.filter((v) => v.enStock).map(precioDe)))}</span>}
+                  {modo === 'minorista' && hay && verPrecio && <span className={styles.opcionPrecio}>{money(Math.min(...g.formas.filter((v) => v.enStock).map(precioDe)))}</span>}
                 </button>
               );
             })}
@@ -120,11 +120,11 @@ export function ProductCard({ producto, ficha = false, compacta = false }: { pro
                     <span className={styles.formaNombre}>{v.forma ?? v.etiqueta}</span>
                     <span className={styles.formaCu}>
                       {!v.enStock ? 'Sin stock'
-                        : !conPrecios ? (n > 1 ? `${n} ${producto.tipo === 'granel' ? 'paquetes' : 'unidades'}` : 'Por unidad')
+                        : !verPrecio ? (n > 1 ? `${n} ${producto.tipo === 'granel' ? 'paquetes' : 'unidades'}` : 'Por unidad')
                           : n > 1 ? `${n} ${producto.tipo === 'granel' ? 'paquetes' : 'unidades'} · ${money(precioDe(v) / n)} c/u` : `${money(precioDe(v))} c/u`}
                     </span>
                   </span>
-                  {conPrecios && (
+                  {verPrecio && (
                     <span className={styles.formaDerecha}>
                       <span className={styles.formaPrecio}>{money(precioDe(v))}</span>
                       {(v.ahorroPct ?? 0) > 0 && <span className={styles.ahorro}>Ahorrás {v.ahorroPct}%</span>}
@@ -143,10 +143,10 @@ export function ProductCard({ producto, ficha = false, compacta = false }: { pro
           * baja. En las promos de varias unidades el que se paga lo dice el cartel
           * naranja (cada una, llevando el lote): el de lista no queda grande y suelto.
           */}
-        {conPrecios && (tieneDescuento || promo) && (
+        {verPrecio && (tieneDescuento || promo) && (
           <span className={styles.precioLista}>Precio de lista <s>{money(fuente.precio)}</s></span>
         )}
-        {!conPrecios ? <PrecioOculto /> : !promo && <div className={styles.price}>
+        {!verPrecio ? <PrecioOculto /> : !promo && <div className={styles.price}>
           {money(precioEfectivo)}{unidad === 'kg' && <span className={styles.perKg}> /kg</span>}
           {variante && (variante.paquetesPorUnidad ?? 1) > 1 ? (
             <span className={styles.perKg}> · {money(precioEfectivo / (variante.paquetesPorUnidad ?? 1))} c/u</span>
@@ -155,7 +155,7 @@ export function ProductCard({ producto, ficha = false, compacta = false }: { pro
           )}
           {ahorroPct > 0 && <span className={styles.ahorroPct}>−{ahorroPct}%</span>}
         </div>}
-        {conPrecios && promo && <PromoLote promo={promo} compacta={compacta} />}
+        {verPrecio && promo && <PromoLote promo={promo} compacta={compacta} />}
         {/* Cuánto se ahorra frente al minorista (el precio de mostrador), con la cantidad elegida. */}
         {variante?.ahorroMinorista && (
           <div className={styles.ahorroMin}>
@@ -229,6 +229,8 @@ export function ProductCard({ producto, ficha = false, compacta = false }: { pro
           </div>
         ) : !enStock ? (
           <span className={styles.disabled}>Sin stock</span>
+        ) : verPrecio ? (
+          <ParaComprarRegistrate />
         ) : null}
       </div>
     </div>

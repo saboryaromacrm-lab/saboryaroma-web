@@ -144,8 +144,15 @@ export function useCompraProducto<T extends HTMLElement = HTMLDivElement>(produc
     setTimeout(() => setAgregado(false), 1200);
   };
 
+  /*
+   * VER EL PRECIO ≠ PODER COMPRAR (5/12/2026): sin ingresar, lo que está en
+   * oferta muestra su precio (`precioVisible`), y en lugar de la compra va el
+   * botón para registrarse (`ParaComprarRegistrate`).
+   */
+  const verPrecio = conPrecios || !!producto.precioVisible;
+
   return {
-    modo, conPrecios, cantidad, setCantidad, paso, restar, sumar, sumarBloqueado,
+    modo, conPrecios, verPrecio, cantidad, setCantidad, paso, restar, sumar, sumarBloqueado,
     variante, grupos, grupo, elegir, elegirGrupo, precioDe,
     fuente, unidad, precioEfectivo, tieneDescuento, ahorroPct, enStock, promo,
     yaEnCarrito, disponible, conTope, puedoSumar, sinMargen, recortado,

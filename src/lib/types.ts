@@ -116,6 +116,13 @@ export interface ItemCatalogo {
    */
   porVencer?: boolean;
   venceEl?: string | null;
+  /** En qué ofertas está (5/12/2026): arma la sección de una oferta, `/tienda?promo=<id>`. Viaja aun sin sesión. */
+  promos?: number[];
+  /**
+   * Sin ingresar, este producto viaja CON precio (5/12/2026): está en oferta.
+   * Se ve el precio, pero comprar sigue pidiendo el ingreso (`conPrecios`).
+   */
+  precioVisible?: boolean;
 }
 
 export interface ReglaMarca {

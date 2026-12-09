@@ -522,7 +522,7 @@ export function Header() {
                             <span className={styles.searchItemName}>{p.nombre}</span>
                             <span className={styles.searchItemBrand}>{p.marca}</span>
                           </span>
-                          {conPrecios && <span className={styles.searchItemPrice}>{money(p.oferta?.precioOferta ?? p.precio)}</span>}
+                          {(conPrecios || p.precioVisible) && <span className={styles.searchItemPrice}>{money(p.oferta?.precioOferta ?? p.precio)}</span>}
                         </button>
                       ))}
                       <button type="button" className={styles.searchVerTodo} onClick={buscar}>
