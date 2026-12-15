@@ -32,11 +32,20 @@ const cartKey = (modo: Modo) => (modo === 'minorista' ? 'sa_carrito_min' : 'sa_c
 export const claveLinea = (productoId: number, variante?: string | null) => `${productoId}:${variante ?? ''}`;
 const claveDe = (it: ItemCarrito) => claveLinea(it.productoId, it.variante);
 
-/** Lo que vale un renglón del carrito: con su promo de varias unidades si la tiene (el 3×2 cobra 2 de cada 3). */
-export function totalLinea(it: ItemCarrito): number {
+/** Las unidades de todo el grupo de una promo por cantidad en el carrito (14/12/2026): se combinan productos. */
+export function unidadesDelGrupo(items: ItemCarrito[], ofertaId: number): number {
+  return items.reduce((a, x) => a + (x.oferta?.id === ofertaId ? x.cantidad * (x.unidadesOferta ?? 1) : 0), 0);
+}
+
+/**
+ * Lo que vale un renglón del carrito: con su promo de varias unidades si la tiene (el 3×2 cobra 2 de cada 3).
+ * `items`: el carrito entero, para la promo por cantidad (mira todo su grupo).
+ */
+export function totalLinea(it: ItemCarrito, items: ItemCarrito[] = [it]): number {
   if (!it.oferta) return it.cantidad * it.precio;
   const n = it.unidadesOferta ?? 1;
-  return totalConOferta(it.oferta, it.precio / n, it.cantidad * n);
+  const grupo = it.oferta.tipo === 'cantidad' ? unidadesDelGrupo(items, it.oferta.id) : undefined;
+  return totalConOferta(it.oferta, it.precio / n, it.cantidad * n, grupo);
 }
 
 interface Config {
@@ -301,7 +310,7 @@ export function CartProvider({ children, modo, initialCatalogo = null }: {
   const vaciar = useCallback(() => setItems([]), []);
 
   const cantidadTotal = useMemo(() => items.reduce((a, i) => a + i.cantidad, 0), [items]);
-  const total = useMemo(() => items.reduce((a, i) => a + totalLinea(i), 0), [items]);
+  const total = useMemo(() => items.reduce((a, i) => a + totalLinea(i, items), 0), [items]);
 
   const gate = useMemo(() => {
     const montoOk = config.montoMinimo > 0 ? total >= config.montoMinimo : true;

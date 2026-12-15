@@ -49,7 +49,7 @@ export function MiniCart({ onNavigate }: { onNavigate: () => void }) {
               <span className={styles.itemName}>{it.nombre}{it.etiqueta ? ` · ${it.etiqueta}` : ''}</span>
               <span className={styles.itemQty}>{it.cantidad} x {money(it.precio)}{it.oferta && ` · ${textoPromo(it.oferta, money)}`}</span>
             </div>
-            <div className={styles.itemTotal}>{money(totalLinea(it))}</div>
+            <div className={styles.itemTotal}>{money(totalLinea(it, items))}</div>
           </li>
         ))}
       </ul>

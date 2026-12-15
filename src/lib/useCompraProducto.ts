@@ -9,9 +9,12 @@ import { money } from '@/lib/format';
 import { esMultiUnidad, loteDe, textoPromo, totalConOferta } from '@/lib/oferta';
 import type { ItemCatalogo, OfertaItem, Variante } from '@/lib/types';
 
-/** Con un 3×2 se arranca con el lote entero (en unidades de compra: una caja x6 ya lo cubre). */
+/**
+ * Con un 3×2 se arranca con el lote entero (en unidades de compra: una caja x6 ya lo cubre).
+ * La promo por cantidad no: se arma combinando productos, así que se suma de a uno.
+ */
 const cantidadInicial = (o: OfertaItem | null | undefined, porUnidad = 1) =>
-  esMultiUnidad(o) ? Math.max(1, Math.ceil(loteDe(o) / porUnidad)) : 1;
+  esMultiUnidad(o) && o.tipo !== 'cantidad' ? Math.max(1, Math.ceil(loteDe(o) / porUnidad)) : 1;
 
 export type GrupoTamano = { clave: string; etiqueta: string; formas: Variante[] };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { totalLinea, useCart } from '@/lib/cart';
+import { totalLinea, unidadesDelGrupo, useCart } from '@/lib/cart';
 import { money, cant } from '@/lib/format';
 import { faltanParaLote, textoPromo } from '@/lib/oferta';
 import { IngresarParaComprar } from '@/components/Ingreso';
@@ -135,7 +135,8 @@ export default function CarritoPage() {
                     <span className={styles.itemPrice}>{money(it.precio)} {porQue}</span>
                     {/* La promo de varias unidades: qué es y, si el lote no está completo, cuánto falta. */}
                     {it.oferta && (() => {
-                      const faltan = faltanParaLote(it.oferta, it.cantidad * (it.unidadesOferta ?? 1));
+                      const faltan = faltanParaLote(it.oferta, it.oferta.tipo === 'cantidad'
+                        ? unidadesDelGrupo(items, it.oferta.id) : it.cantidad * (it.unidadesOferta ?? 1));
                       return (
                         <span className={styles.itemPromo}>
                           {textoPromo(it.oferta, money)}{faltan > 0 && ` · sumá ${faltan} más para completarla`}
@@ -168,7 +169,7 @@ export default function CarritoPage() {
                       +
                     </button>
                   </div>
-                  <div className={styles.itemTotal}>{money(totalLinea(it))}</div>
+                  <div className={styles.itemTotal}>{money(totalLinea(it, items))}</div>
                   <button
                     type="button"
                     className={styles.remove}

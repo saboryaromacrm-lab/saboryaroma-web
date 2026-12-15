@@ -16,7 +16,7 @@ export interface Subtermino extends Termino {
 export interface OfertaItem {
   id: number;
   nombre: string;
-  tipo: 'porcentaje' | 'precio_fijo' | 'nxm' | 'segunda_unidad' | 'pack';
+  tipo: 'porcentaje' | 'precio_fijo' | 'nxm' | 'segunda_unidad' | 'pack' | 'cantidad';
   /** Texto del cartel, ej. "15% OFF", "3×2". */
   badge: string;
   /** Precio final con la promo, cuando la mecánica define un único precio por unidad (null en 3x2/pack/2ª unidad). */
@@ -27,6 +27,8 @@ export interface OfertaItem {
   porcentaje?: number;
   /** Pack: lo que vale el grupo de `lleva`. */
   precioPack?: number;
+  /** Promo por cantidad (14/12/2026): el precio final de cada unidad llevando `lleva` o más del grupo (se combinan productos). */
+  precioPromo?: number;
   /** Promo por vencimiento (NutriRescate, 20/10/2026) y hasta cuándo vale, `AAAA-MM-DD`. */
   porVencer?: boolean;
   venceEl?: string | null;

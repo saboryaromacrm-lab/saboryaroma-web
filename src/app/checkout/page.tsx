@@ -321,7 +321,7 @@ function CheckoutMayorista() {
           {items.map((it) => (
             <div key={`${it.productoId}:${it.variante ?? ''}`} className={styles.summaryItem}>
               <span>{it.cantidad} × {it.nombre}{it.etiqueta ? ` · ${it.etiqueta}` : ''}</span>
-              <span>{money(totalLinea(it))}</span>
+              <span>{money(totalLinea(it, items))}</span>
             </div>
           ))}
           <div className={styles.summaryTotal}>
